@@ -464,7 +464,7 @@ function listo(r){
   const sello='<svg class="sello" viewBox="0 0 94 80" aria-hidden="true"><rect x="0" y="56" width="14" height="24" fill="var(--ink)"/><rect x="20" y="44" width="14" height="36" fill="var(--ink)"/><rect x="40" y="32" width="14" height="48" fill="var(--ink)"/><rect x="60" y="20" width="14" height="60" fill="var(--ink)"/><rect x="80" y="8" width="14" height="72" fill="var(--acc)"/></svg>';
   const en=Array.isArray(r.enlaces)?r.enlaces:[];
   abrir(`<div class="cuerpo"><div class="listo">${sello}<div class="big">¡Pago recibido!</div><p>${modo.tipo==='recarga'?'Tus descargas nuevas ya están activas. El aviso va':'Tus libros también van'} en camino a <b>${esc(datos.correo)}</b>.</p><p class="mute">Pedido ${esc(r.pedido)}</p></div>
-    ${en.map(x=>`<div class="entrega"><b>${esc(x.titulo)}</b><div class="links">${x.descarga?`<a href="${esc(x.descarga)}" target="_blank" rel="noopener"><button class="acc">Descargar PDF</button></a>`:''}${x.lectura?`<a href="${esc(x.lectura)}" target="_blank" rel="noopener"><button${x.descarga?'':' class="acc"'}>Leer en línea</button></a>`:''}</div></div>`).join('')}
+    ${en.map(x=>`<div class="entrega"><b>${esc(x.titulo)}</b><div class="links">${x.descarga?`<a href="${esc(x.descarga)}" target=" <a href="https://drive.google.com/file/d/1MxxOYfGX4r9xJ2yw_qf0O2vYf9Rcd2Bs/view?usp=drive_link">_blank" rel="noopener"><button class="acc">Descargar PDF</button></a>`:''}${x.lectura?`<a href="${esc(x.lectura)}" target="_blank" rel="noopener"><button${x.descarga?'':' class="acc"'}>Leer en línea</button></a>`:''}</div></div>`).join('')}
     <div class="acciones"><button data-ir="libros">Volver a la tienda</button></div></div>`,'Compra lista');
 }
 
