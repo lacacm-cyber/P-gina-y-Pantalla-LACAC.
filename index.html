@@ -1,24 +1,245 @@
-{tipo:'cesta'};verCesta()};$('toastBtn').onclick=deshacer;
-$('buscar').addEventListener('input',e=>{texto=e.target.value;catalogo()});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('hoja').classList.contains('open'))cerrar()});
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Estabilizadores de conciencia</title>
+<link rel="stylesheet" href="main/estilo.css">
+</head>
+<body>
+<div id="hoja" class="hoja cerrada"></div>
+<header id="cabeza" class="cabeza">
+<div class="logo">Estabilizadores de conciencia</div>
+<div class="menu">
+<span id="bibliotecaBtn">Biblioteca libre</span>
+<span id="videosBtn">Videos</span>
+</div>
+</header>
+<div id="cuerpo" class="cuerpo"></div>
 
-(async()=>{
-  try{C=DEMO?EJEMPLO:await(await fetch(API_URL+'?accion=catalogo')).json();if(!C.ok)throw new Error(C.error)}
-  catch(e){$('grid').innerHTML='<p class="empty">No se pudo cargar el catálogo. Intenta más tarde.</p>';return}
-  $('demo').hidden=!DEMO;$('nombreTienda').textContent=C.tienda||'Desestabilizadores de conciencia';document.title=C.tienda||'Desestabilizadores de conciencia';
-  cesta=(guardado('lacac-cesta')||[]).map(x=>typeof x==='string'?{id:x,plan:null}:x).filter(x=>x&&libro(x.id)).map(x=>{const l=libro(x.id);return{id:x.id,plan:(l.planes||[]).length?((planDe(l,x.plan)||{}).descargas):null}});
-  catalogo();
-  const q=new URLSearchParams(location.search);
-  if(q.get('recarga')&&C.recarga){modo={tipo:'recarga',token:q.get('recarga'),libro:q.get('b')||''};verDatos();return}
-  const h=decodeURIComponent(location.hash.slice(1));
-  if(h==='tienda'||h==='biblioteca'||h==='videos'){pestana(h,true);return}
-  if(h.startsWith('leer/')){const lg=libro(h.slice(5));pestana('biblioteca',true);if(lg)leerLibre(lg);return}
-  if(h==='estudio'){estudio('estudio');return}
-  if(h==='autor'){estudio('panel');return}
-  if(h.startsWith('muestra/')){const lm=libro(h.slice(8));if(lm){verMuestra(lm);return}}
-  const l=h&&libro(h);if(l)ficha(l);
-})();
+<script>
+const CONFIG = {
+  nombreTienda: "LACAC LACAC",
+  monedaSimbolo: "$",
+  correoNotificaciones: "lacac.m@gmail.com",
+  mensajeVentaExitosa: "¡Gracias por tu apoyo! En breve recibirás el acceso a tu material."
+};
+
+const EJEMPLO = {
+  usuario: {
+    nombre: "LACAC LACAC",
+    correo: "lacac.m@gmail.com"
+  },
+  libros: [
+    {id:'L001',titulo:'Manos lavadas',subtitulo:'Corazones culpables',precio:19.99,portada:'https://images.unsplash.com/photo-1544947950-fa07a98d237f?w=400',demo:true,plan:null,modo:'pago',dias:0},
+    {id:'L002',titulo:'Otro ejemplo',subtitulo:'Solo lectura en línea',precio:0.00,portada:'https://images.unsplash.com/photo-1512820790803-83ca734da794?w=400',demo:false,plan:null,modo:'gratis',dias:0,descripcion:'lectura 80 días',descarga:'',lectura:'http://tusitio.com/tu-archivo.pdf'},
+    {id:'L005',titulo:'Tu libro (PDF)',subtitulo:'Disponible para leer en línea',sinopsis:'Haz clic en el botón para abrir y leer el libro completo en línea.',precio:0,portada:'',modo:'gratis',dias:0,pdf_url:'https://drive.google.com/file/d/1MxxOYfGX4r9xJ2yw_qf0O2vYf9Rcd2Bs/view?usp=drive_link'}
+  ]
+};
+
+const API_URL = '';
+const GUARDADO_KEY = 'lacac-cesta';
+
+let cesta = JSON.parse(localStorage.getItem(GUARDADO_KEY))?.filter(x => typeof x === 'string' && EJEMPLO.libros.some(l => l.id === x)) || [];
+let librosCargados = [...EJEMPLO.libros];
+
+function escapar(texto) {
+  return String(texto).replace(/[&<>"']/g, function(c) {
+    switch(c) {
+      case '&': return '&';
+      case '<': return '<';
+      case '>': return '>';
+      case '"': return '"';
+      case "'": return ''';
+      default: return c;
+    }
+  });
 }
+
+function formatearPrecio(monto) {
+  const p = parseFloat(monto);
+  return isNaN(p) ? CONFIG.monedaSimbolo + '0.00' : CONFIG.monedaSimbolo + p.toFixed(2);
+}
+
+function guardarCesta() {
+  localStorage.setItem(GUARDADO_KEY, JSON.stringify(cesta));
+}
+
+function vaciarCesta() {
+  cesta = [];
+  guardarCesta();
+}
+
+function agregarCesta(id) {
+  if (!cesta.includes(id)) {
+    cesta.push(id);
+    guardarCesta();
+  }
+}
+
+function quitarCesta(id) {
+  cesta = cesta.filter(i => i !== id);
+  guardarCesta();
+}
+
+function estaEnCesta(id) {
+  return cesta.includes(id);
+}
+
+function abrirHoja(contenido) {
+  const hoja = document.getElementById('hoja');
+  hoja.innerHTML = `<div class="contenido-hoja-centrado">${contenido}</div>`;
+  hoja.classList.remove('cerrada');
+}
+
+function cerrarHoja() {
+  document.getElementById('hoja').classList.add('cerrada');
+  document.getElementById('hoja').innerHTML = '';
+}
+
+function verFicha(id) {
+  const libro = librosCargados.find(l => l.id === id);
+  if (!libro) return;
+
+  const html = `
+    <div class="ficha-libro-centrada">
+      <h1 class="titulo-destacado">${escapar(libro.titulo)}</h1>
+      ${libro.subtitulo ? `<h3 class="subtitulo">${escapar(libro.subtitulo)}</h3>` : ''}
+      <hr>
+      <p class="precio-destacado">${formatearPrecio(libro.precio)}</p>
+      ${libro.descripcion ? `<p class="descripcion">${escapar(libro.descripcion)}</p>` : ''}
+      
+      <div class="bloque-accion-ficha">
+        ${estaEnCesta(libro.id) 
+          ? `<button class="boton" onclick="quitarCesta('${libro.id}'); verFicha('${libro.id}');">Quitar de mi cesta</button>`
+          : `<button class="boton" onclick="agregarCesta('${libro.id}'); verFicha('${libro.id}');">Agregar a mi cesta</button>`
+        }
+      </div>
+      <p><small><a href="#" onclick="event.preventDefault(); cerrarHoja();">← Volver</a></small></p>
+    </div>
+  `;
+  abrirHoja(html);
+}
+
+function verCesta() {
+  const itemsEnCesta = librosCargados.filter(l => estaEnCesta(l.id));
+  
+  if (itemsEnCesta.length === 0) {
+    abrirHoja(`
+      <div class="centro">
+        <h2>Tu cesta está vacía.</h2>
+        <p><small><a href="#" onclick="event.preventDefault(); cerrarHoja();">Volver a la tienda</a></small></p>
+      </div>
+    `);
+    return;
+  }
+
+  const filas = itemsEnCesta.map(item => `
+    <tr>
+      <td><b>${escapar(item.titulo)}</b></td>
+      <td style="text-align: right">${formatearPrecio(item.precio)}</td>
+      <td style="text-align: center;"><a href="#" onclick="event.preventDefault(); quitarCesta('${item.id}'); verCesta();">Quitar</a></td>
+    </tr>
+  `).join('');
+
+  const total = itemsEnCesta.reduce((sum, item) => sum + item.precio, 0);
+
+  const html = `
+    <div class="centro" style="max-width: 600px; margin: 0 auto; padding: 20px;">
+      <h2>Tu Cesta</h2>
+      <table style="width: 100%; border-collapse: collapse; margin: 20px 0;">
+        ${filas}
+      </table>
+      <div style="border-top: 1px solid #ccc; padding-top: 15px; margin-bottom: 20px;">
+        <h3 style="margin: 0; text-align: right;">Total: ${formatearPrecio(total)}</h3>
+      </div>
+      
+      <div style="border: 1px solid #ddd; background: #fafafa; padding: 15px; border-radius: 4px; margin-bottom: 20px;">
+        <h4 style="margin: 0 0 10px 0;">Datos de envío y facturación</h4>
+        <p style="margin: 5px 0;"><strong>Nombre:</strong> ${escapar(EJEMPLO.usuario.nombre)}</p>
+        <p style="margin: 5px 0;"><strong>Correo:</strong> ${escapar(EJEMPLO.usuario.correo)}</p>
+        <p style="margin: 5px 0; font-size: 0.85em; color: #666;">Se enviará el recibo y acceso a este correo.</p>
+      </div>
+
+      <div class="bloque-accion" style="display: flex; gap: 10px; justify-content: flex-end;">
+        <button class="boton" onclick="cerrarHoja(); vaciarCesta(); procesarCompra();">Confirmar Pedido</button>
+      </div>
+      <p style="margin-top: 20px;"><small><a href="#" onclick="event.preventDefault(); cerrarHoja();">Volver a la tienda</a></small></p>
+    </div>
+  `;
+  abrirHoja(html);
+}
+
+function procesarCompra() {
+  abrirHoja(`
+    <div class="centro" style="max-width: 400px; margin: 0 auto;">
+      <p style="font-size: 1.2em;">Procesando tu pedido...</p>
+    </div>
+  `);
+
+  setTimeout(() => {
+    let contenidoFinal = `
+      <div class="centro" style="max-width: 600px; margin: 0 auto; padding: 40px 20px;">
+        <div style="font-size: 3em; margin-bottom: 20px;">✓</div>
+        <h2>¡Pedido completado con éxito!</h2>
+        <p>${CONFIG.mensajeVentaExitosa}</p>
+        <div style="background: #eef8ee; padding: 15px; margin: 20px 0; border-radius: 4px; text-align: left;">
+          <h4 style="margin: 0 0 5px 0;">Resumen del envío</h4>
+          <p style="margin: 3px 0; font-size: 0.9em;">Destinatario: <strong>${escapar(EJEMPLO.usuario.nombre)}</strong></p>
+          <p style="margin: 3px 0; font-size: 0.9em;">Correo: <strong>${escapar(EJEMPLO.usuario.correo)}</strong></p>
+        </div>
+        <p><a href="#" class="boton" onclick="event.preventDefault(); cerrarHoja(); window.location.reload();">Volver a la página principal</a></p>
+      </div>
+    `;
+    
+    vaciarCesta();
+    abrirHoja(contenidoFinal);
+  }, 1500);
+}
+
+function filtrarCatalogo(modo) {
+  const contenedor = document.getElementById('cuerpo');
+  let items = [];
+
+  if (modo === 'biblioteca') {
+    items = librosCargados.filter(l => l.modo === 'gratis');
+  } else if (modo === 'videos') {
+    items = librosCargados.filter(l => l.tipo === 'video' || l.video_url);
+  } else {
+    items = librosCargados.filter(l => l.modo === 'pago');
+  }
+
+  if (items.length === 0) {
+    contenedor.innerHTML = `<div class="centro"><h2>No hay elementos disponibles en esta sección.</h2></div>`;
+    return;
+  }
+
+  const html = items.map(item => `
+    <div class="tarjeta" style="position: relative;">
+      <img src="${item.portada ? escapar(item.portada) : 'https://placehold.co/400x500?text=Sin+Portada'}" alt="${escapar(item.titulo)}" style="width: 100%; height: 250px; object-fit: cover;">
+      <div style="padding: 15px;">
+        <h3 style="margin: 0 0 5px 0; font-size: 1.2em;">${escapar(item.titulo)}</h3>
+        ${item.subtitulo ? `<p style="margin: 0 0 10px 0; color: #666; font-size: 0.9em;">${escapar(item.subtitulo)}</p>` : ''}
+        
+        <div style="margin-top: 15px; display: flex; flex-direction: column; gap: 5px;">
+          ${item.modo === 'gratis' 
+            ? (item.pdf_url 
+              ? `<a href="${escapar(item.pdf_url)}" target="_blank" rel="noopener noreferrer" class="boton" style="display: block; text-align: center;">Leer gratis en línea</a>`
+              : `<button class="boton" onclick="alert('Enlace no disponible');">Leer gratis</button>`)
+            : `<button class="boton" onclick="verFicha('${item.id}');">Ver detalles</button>`
+          }
+        </div>
+      </div>
+    </div>
+  `).join('');
+
+  contenedor.innerHTML = `<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 20px; padding: 20px;">${html}</div>`;
+}
+
+document.getElementById('bibliotecaBtn').addEventListener('click', () => filtrarCatalogo('biblioteca'));
+document.getElementById('videosBtn').addEventListener('click', () => filtrarCatalogo('videos'));
+window.addEventListener('load', () => filtrarCatalogo('biblioteca'));
+
 </script>
 </body>
 </html>
